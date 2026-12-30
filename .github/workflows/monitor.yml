@@ -1,0 +1,65 @@
+name: Health Monitor
+
+# WHEN the robot wakes up:
+#   1. Automatically, every 30 minutes (a schedule, like an alarm clock)
+#   2. Whenever you press "Run workflow" yourself (used in the live demo)
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      expected_text:
+        description: "Words the live page must contain"
+        default: "Hello, DevOps"
+
+permissions:
+  contents: read
+
+jobs:
+  check-site:
+    name: Is the website healthy?
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visit the live website and check it
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          EXPECTED: ${{ github.event.inputs.expected_text || 'Hello, DevOps' }}
+        run: |
+          URL="https://$(echo "$OWNER" | tr 'A-Z' 'a-z').github.io/$REPO/"
+          echo "Checking $URL"
+
+          rm -f page.html
+          # Visit the page. Save the page text, and note the status code and the time taken.
+          RESULT=$(curl -s -L -o page.html -w "%{http_code} %{time_total}" --max-time 20 "$URL" || true)
+          CODE=$(echo "$RESULT" | cut -d' ' -f1)
+          SECONDS_TAKEN=$(echo "$RESULT" | cut -d' ' -f2)
+          echo "Status code: $CODE"
+          echo "Response time: ${SECONDS_TAKEN}s"
+
+          # Question 1: is the site UP?
+          UP="yes"; [ "$CODE" = "200" ] || UP="NO"
+          # Question 2: is the page RIGHT?
+          RIGHT="yes"; grep -qF -- "$EXPECTED" page.html 2>/dev/null || RIGHT="NO"
+
+          # A small report that shows on the run's Summary page
+          {
+            echo "### Health report"
+            echo ""
+            echo "| Question | Answer |"
+            echo "|---|---|"
+            echo "| Website address | $URL |"
+            echo "| Is it up? (status 200) | $UP (status $CODE) |"
+            echo "| How fast? | ${SECONDS_TAKEN} seconds |"
+            echo "| Does it say \"$EXPECTED\"? | $RIGHT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$UP" != "yes" ]; then
+            echo "ALERT: the website is DOWN (status $CODE)"
+            exit 1
+          fi
+          if [ "$RIGHT" != "yes" ]; then
+            echo "ALERT: the page is up, but it does not contain '$EXPECTED'"
+            exit 1
+          fi
+          echo "OK: the website is healthy"
