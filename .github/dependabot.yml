@@ -1,0 +1,12 @@
+# Optional bonus: a robot that checks whether the tools we use are out of date
+# and opens a Pull Request to update them. Runs once a week.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
