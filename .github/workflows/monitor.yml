@@ -1,17 +1,11 @@
 name: Health Monitor
 
-# TEMPORARY TEST VERSION: it fails on purpose, runs on every save, and every 5 minutes.
-# After the test, paste the normal monitor.yml back.
-
 # WHEN the robot wakes up:
 #   1. Automatically, every 30 minutes (a schedule, like an alarm clock)
 #   2. Whenever you press "Run workflow" yourself (used in the live demo)
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/monitor.yml"]
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       expected_text:
@@ -33,7 +27,7 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
-          EXPECTED: ${{ github.event.inputs.expected_text || 'Goodbye' }}
+          EXPECTED: ${{ github.event.inputs.expected_text || 'Hello, DevOps' }}
         run: |
           URL="https://$(echo "$OWNER" | tr 'A-Z' 'a-z').github.io/$REPO/"
           echo "Checking $URL"
