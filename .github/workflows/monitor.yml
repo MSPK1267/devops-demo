@@ -24,7 +24,7 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
-          EXPECTED: ${{ github.event.inputs.expected_text || 'Hello, DevOps' }}
+          EXPECTED: ${{ github.event.inputs.expected_text || 'Goodbye' }}
         run: |
           URL="https://$(echo "$OWNER" | tr 'A-Z' 'a-z').github.io/$REPO/"
           echo "Checking $URL"
