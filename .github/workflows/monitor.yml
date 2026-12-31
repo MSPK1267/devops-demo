@@ -5,7 +5,7 @@ name: Health Monitor
 #   2. Whenever you press "Run workflow" yourself (used in the live demo)
 on:
   schedule:
-    - cron: "*/2 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       expected_text:
@@ -24,7 +24,7 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
-          EXPECTED: ${{ github.event.inputs.expected_text || 'Hello, DevOps' }}
+          EXPECTED: ${{ github.event.inputs.expected_text || 'Goodbye' }}
         run: |
           URL="https://$(echo "$OWNER" | tr 'A-Z' 'a-z').github.io/$REPO/"
           echo "Checking $URL"
