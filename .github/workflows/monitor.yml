@@ -5,15 +5,18 @@ name: Health Monitor
 #   2. Whenever you press "Run workflow" yourself (used in the live demo)
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       expected_text:
         description: "Words the live page must contain"
-        default: "Goodbye"
+        default: "Hello, DevOps"
 
+# contents: read  = the robot may look at the project
+# issues: write   = the robot may open an alert issue when the check fails
 permissions:
   contents: read
+  issues: write
 
 jobs:
   check-site:
@@ -24,7 +27,7 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
           REPO: ${{ github.event.repository.name }}
-          EXPECTED: ${{ github.event.inputs.expected_text || 'Goodbye' }}
+          EXPECTED: ${{ github.event.inputs.expected_text || 'Hello, DevOps' }}
         run: |
           URL="https://$(echo "$OWNER" | tr 'A-Z' 'a-z').github.io/$REPO/"
           echo "Checking $URL"
@@ -63,3 +66,20 @@ jobs:
             exit 1
           fi
           echo "OK: the website is healthy"
+
+      # If the check above failed, open an Issue and @mention the owner.
+      # Issues and @mentions reliably email you, even for scheduled runs.
+      - name: Open an alert issue if the check failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="ALERT: website health check failed"
+          OPEN=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITLE in:title" --json number --jq 'length')
+          if [ "$OPEN" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "@$OWNER The Health Monitor found a problem with the website. Details: $RUN_URL"
+          else
+            echo "An alert issue is already open, so no new one is created."
+          fi
