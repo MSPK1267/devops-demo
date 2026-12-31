@@ -5,12 +5,12 @@ name: Health Monitor
 #   2. Whenever you press "Run workflow" yourself (used in the live demo)
 on:
   schedule:
-    - cron: "*/2 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       expected_text:
         description: "Words the live page must contain"
-        default: "Goodbye"
+        default: "Hello, DevOps"
 
 permissions:
   contents: read
